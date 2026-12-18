@@ -3,37 +3,41 @@ title: "安装"
 description: "安装 fpack、配置 PATH，并了解它如何找到原生核心。"
 ---
 
-fpack 只需要 **Dart 3.8+**（Flutter 自带）。你要构建的目标需要各自常用的工具链（见[各目标的要求](#各目标的要求)）；`fpack doctor` 会帮你检查。
+fpack 需要 **Dart 3.8+**（Flutter 自带），**推荐使用 Dart 3.12+** 以使用 `dart install`。你要构建的目标需要各自常用的工具链（见[各目标的要求](#各目标的要求)）；`fpack doctor` 会帮你检查。
 
 ## 1. 安装
 
 ```bash
-dart pub global activate fpack
+dart install fpack
 ```
 
-这会从 [pub.dev](https://pub.dev/packages/fpack) 安装 `fpack` 命令。其他安装方式：
+这会在 Dart 3.12+ 上从 [pub.dev](https://pub.dev/packages/fpack) 安装 `fpack` 命令。其他安装方式：
 
 | 方式 | 命令 | 说明 |
 | --- | --- | --- |
-| pub.dev | `dart pub global activate fpack` | 推荐 |
-| git | `dart pub global activate --source git https://github.com/Matkurban/fpack` | 首次运行从 GitHub Release 下载核心（经 SHA-256 校验）；只有下载不可用时才用本机 Go 构建 |
-| 本地路径 | `dart pub global activate --source path /path/to/fpack` | 可离线使用：发布压缩包内含全部 6 个平台的预编译二进制 |
+| pub.dev | `dart install fpack` | 推荐（固定版本可用 `dart install fpack@<version>`） |
+| git | `dart install "fpack@{git: https://github.com/Matkurban/fpack}"` | 首次运行从 GitHub Release 下载核心（经 SHA-256 校验）；只有下载不可用时才用本机 Go 构建 |
+| 本地路径 | `dart install "fpack@{path: /path/to/fpack}"` | 可离线使用：发布压缩包内含全部 6 个平台的预编译二进制 |
 
 ## 2. 加入 PATH
 
-Dart 把全局工具装在 pub 缓存目录里，这个目录必须在 `PATH` 中：
+`dart install` 会把可执行文件放在 `$DART_DATA_HOME/install/bin`。建议把该目录加到 `PATH` **前面**（避免被旧版 `~/.pub-cache/bin` 中的同名命令遮蔽）：
 
 ::: tabs
 @@ macOS
 ```bash
-echo 'export PATH="$PATH:$HOME/.pub-cache/bin"' >> ~/.zshrc && source ~/.zshrc
+echo 'export PATH="$HOME/Library/Application Support/Dart/install/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
 ```
 @@ Linux
 ```bash
-echo 'export PATH="$PATH:$HOME/.pub-cache/bin"' >> ~/.bashrc && source ~/.bashrc
+echo 'export PATH="$HOME/.local/state/Dart/install/bin:$PATH"' >> ~/.bashrc && source ~/.bashrc
 ```
 @@ Windows
-把 `%LOCALAPPDATA%\Pub\Cache\bin` 加入用户 `PATH`（设置 → 系统 → 关于 → 高级系统设置 → 环境变量），然后打开新的终端。
+把 `%LOCALAPPDATA%\Dart\install\bin` 加入用户 `PATH`（设置 → 系统 → 关于 → 高级系统设置 → 环境变量；PowerShell：`$env:LOCALAPPDATA\Dart\install\bin`），然后打开新的终端。
+:::
+
+::: note
+**Dart 3.8–3.11 兼容说明。** 如果当前使用 Dart 3.8–3.11，仍可使用 `dart pub global activate fpack`，并将 `~/.pub-cache/bin`（Windows：`%LOCALAPPDATA%\Pub\Cache\bin`）加入 `PATH`。从旧方式迁移到 `dart install` 时，建议先执行 `dart pub global deactivate fpack`，或把新的 `Dart/install/bin` 放在 `PATH` 前面避免遮蔽。
 :::
 
 ## 3. 检查
@@ -51,7 +55,7 @@ fpack --version
 ## 升级
 
 ```bash
-dart pub global activate fpack    # 安装最新版本
+dart install fpack    # 安装最新版本（Dart 3.8–3.11：dart pub global activate fpack）
 fpack --version
 ```
 

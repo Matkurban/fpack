@@ -104,7 +104,7 @@ var fpackVar = regexp.MustCompile(`\bFPACK_[A-Z0-9_]*[A-Z0-9]`)
 
 // internalVars are passed between fpack's own processes or used by its
 // tests only; they are deliberately not documented for users.
-var internalVars = map[string]bool{"FPACK_KS_PASS": true, "FPACK_KEY_PASS": true, "FPACK_WRAPPER_VERSION": true, "FPACK_UPDATE": true}
+var internalVars = map[string]bool{"FPACK_KS_PASS": true, "FPACK_KEY_PASS": true, "FPACK_WRAPPER_VERSION": true, "FPACK_INSTALL_METHOD": true, "FPACK_UPDATE": true}
 
 // codeVars returns every FPACK_* name in the Go and Dart sources; public
 // excludes tests and internalVars.

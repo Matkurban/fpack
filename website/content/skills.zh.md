@@ -18,7 +18,7 @@ dart run skills@ get --package fpack --skill fpack-cli   # 非交互式（CI / �
 
 技能会被复制到项目的智能体目录（例如 `.agents/skills/fpack-cli/`）；如果团队使用同一种助手，可以把它提交到仓库。升级 fpack 后重新运行该命令即可：技能随包的版本一起更新。
 
-fpack 本身仍然通过全局安装运行（`dart pub global activate fpack`）。
+fpack 本身仍然通过全局安装运行（`dart install fpack`；Dart 3.8–3.11 可用 `dart pub global activate fpack`）。
 
 ## 助手会怎么用它
 

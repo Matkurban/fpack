@@ -13,7 +13,7 @@ const EnvSkipUpdateCheck = "FPACK_SKIP_UPDATE_CHECK"
 
 // updateLine returns a doctor line for the pub.dev version check, or nil when
 // there is nothing to print (up to date in normal mode, skipped, or offline).
-func updateLine(current string, getenv func(string) string, verbose bool, get version.Getter) *Line {
+func updateLine(current string, getenv func(string) string, dartVersion string, verbose bool, get version.Getter) *Line {
 	if getenv != nil {
 		switch getenv(EnvSkipUpdateCheck) {
 		case "1", "true", "yes", "YES", "TRUE":
@@ -34,10 +34,14 @@ func updateLine(current string, getenv func(string) string, verbose bool, get ve
 	}
 	switch version.CompareSemver(current, latest) {
 	case -1:
+		installMethod := ""
+		if getenv != nil {
+			installMethod = getenv(version.EnvInstallMethod)
+		}
 		return &Line{
 			Info,
 			i18n.F("update available: fpack %s (you have %s)", "有新版本：fpack %s（当前 %s）", latest, current),
-			i18n.F("dart pub global activate fpack %s", "dart pub global activate fpack %s", latest),
+			version.InstallCmd(latest, installMethod, dartVersion),
 		}
 	case 0:
 		if verbose {

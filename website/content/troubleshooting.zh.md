@@ -19,7 +19,7 @@ description: "按症状查找：原因与修复办法，涵盖安装、环境、
 
 | 症状 | 原因与修复 |
 | --- | --- |
-| `command not found: fpack` | `~/.pub-cache/bin`（Windows 为 `%LOCALAPPDATA%\Pub\Cache\bin`）不在 `PATH` 里：[安装](/installation#2-加入-path) |
+| `command not found: fpack` | Dart 的 `install/bin`（macOS 为 `"$HOME/Library/Application Support/Dart/install/bin"`，Linux 为 `$HOME/.local/state/Dart/install/bin`，Windows 为 `%LOCALAPPDATA%\Dart\install\bin`）——或 Dart 3.8–3.11 的 `~/.pub-cache/bin`（Windows 为 `%LOCALAPPDATA%\Pub\Cache\bin`）——不在 `PATH` 里：[安装](/installation#2-加入-path) |
 | 第一次运行提示回退到本机编译 | 核心下载失败；检查网络、`FPACK_DOWNLOAD_URL`，或使用内置/离线安装（[核心如何被找到](/installation#launcher-zh)） |
 | macOS 提示无法验证开发者 | fpack 安装核心时会移除隔离属性；如果仍被拦截，运行 `FPACK_REBUILD=1 fpack --version`，用本机 Go 编译 |
 | 本地路径安装每次都输出 “Resolving dependencies…” | pub 对路径激活的包的固定行为；改用 pub.dev 或 git 安装，或在处理 `--json` 时过滤这些行 |

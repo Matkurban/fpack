@@ -19,7 +19,7 @@ Exit codes are explained on [Exit codes and JSON](/exit-codes).
 
 | Symptom | Cause and fix |
 | --- | --- |
-| `command not found: fpack` | `~/.pub-cache/bin` (Windows `%LOCALAPPDATA%\Pub\Cache\bin`) is not on `PATH`: [Installation](/installation#2-put-it-on-your-path) |
+| `command not found: fpack` | Dart's `install/bin` (`"$HOME/Library/Application Support/Dart/install/bin"` on macOS, `$HOME/.local/state/Dart/install/bin` on Linux, `%LOCALAPPDATA%\Dart\install\bin` on Windows) — or legacy `~/.pub-cache/bin` (`%LOCALAPPDATA%\Pub\Cache\bin`) on Dart 3.8–3.11 — is not on `PATH`: [Installation](/installation#2-put-it-on-your-path) |
 | the first run says it falls back to a local build | the core could not be downloaded; check the network, `FPACK_DOWNLOAD_URL`, or use a bundled/offline install ([how the core is found](/installation#launcher)) |
 | macOS says the developer cannot be verified | fpack removes the quarantine attribute when it installs the core; if it is still blocked, run `FPACK_REBUILD=1 fpack --version` to build it with local Go |
 | a local-path install prints "Resolving dependencies…" on every run | pub's fixed behavior for path-activated packages; install from pub.dev or git, or filter the lines when you consume `--json` |

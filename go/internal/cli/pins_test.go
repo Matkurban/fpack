@@ -18,10 +18,11 @@ var pinnedDocs = []string{
 }
 
 var (
-	// CI steps (`run: dart pub global activate fpack…`) and already pinned
-	// mentions; plain install instructions keep installing the latest version.
-	activatePin = regexp.MustCompile(`(run: dart pub global activate fpack|dart pub global activate fpack \d+\.\d+\.\d+)(?: \d+\.\d+\.\d+)?`)
-	usesPin     = regexp.MustCompile(`(uses: )([\w.-]+/[\w.-]+)@(v\d+)`)
+	// CI steps (`run: dart install fpack…`) and already pinned mentions;
+	// plain install instructions keep installing the latest version.
+	installPin        = regexp.MustCompile(`(run: dart install fpack|dart install fpack@\d+\.\d+\.\d+)(?:@\d+\.\d+\.\d+)?`)
+	legacyActivatePin = regexp.MustCompile(`dart pub global activate fpack \d+\.\d+\.\d+`)
+	usesPin           = regexp.MustCompile(`(uses: )([\w.-]+/[\w.-]+)@(v\d+)`)
 )
 
 // workflowActions maps every action used by this repository's own workflows to
@@ -45,13 +46,17 @@ func workflowActions(t *testing.T, root string) map[string]string {
 	return m
 }
 
-// pinDocs rewrites CI snippets: `dart pub global activate fpack` pins the
-// current version, and every action uses the major version of our own workflows.
+// pinDocs rewrites CI snippets: `dart install fpack` (and legacy pinned
+// `dart pub global activate fpack <ver>` notes) pins the current version,
+// and every action uses the major version of our own workflows.
 func pinDocs(s string, actions map[string]string) string {
-	s = activatePin.ReplaceAllStringFunc(s, func(m string) string {
-		g := activatePin.FindStringSubmatch(m)
-		return strings.TrimRight(strings.TrimSuffix(strings.TrimRight(g[1], "0123456789."), " "), " ") + " " + version.Version
+	s = installPin.ReplaceAllStringFunc(s, func(m string) string {
+		g := installPin.FindStringSubmatch(m)
+		base := strings.TrimRight(g[1], "0123456789.")
+		base = strings.TrimSuffix(base, "@")
+		return base + "@" + version.Version
 	})
+	s = legacyActivatePin.ReplaceAllString(s, "dart pub global activate fpack "+version.Version)
 	return usesPin.ReplaceAllStringFunc(s, func(m string) string {
 		g := usesPin.FindStringSubmatch(m)
 		if v, ok := actions[g[2]]; ok {
@@ -74,8 +79,8 @@ func TestDocsPinsUpToDate(t *testing.T) {
 		}
 		old := strings.ReplaceAll(string(b), "\r\n", "\n")
 		want := pinDocs(old, actions)
-		if !strings.Contains(want, "activate fpack "+version.Version) {
-			t.Errorf("%s: no pinned `dart pub global activate fpack %s`", rel, version.Version)
+		if !strings.Contains(want, "dart install fpack@"+version.Version) {
+			t.Errorf("%s: no pinned `dart install fpack@%s`", rel, version.Version)
 		}
 		if want == old {
 			continue
@@ -92,8 +97,8 @@ func TestDocsPinsUpToDate(t *testing.T) {
 
 func TestPinDocs(t *testing.T) {
 	a := map[string]string{"actions/checkout": "v7"}
-	in := "- uses: actions/checkout@v4\n- uses: other/x@v1\n- run: dart pub global activate fpack && echo\n`dart pub global activate fpack 1.0.0` pins\n"
-	want := "- uses: actions/checkout@v7\n- uses: other/x@v1\n- run: dart pub global activate fpack " + version.Version + " && echo\n`dart pub global activate fpack " + version.Version + "` pins\n"
+	in := "- uses: actions/checkout@v4\n- uses: other/x@v1\n- run: dart install fpack && echo\n`dart install fpack@1.0.0` pins (`dart pub global activate fpack 1.0.0`)\n"
+	want := "- uses: actions/checkout@v7\n- uses: other/x@v1\n- run: dart install fpack@" + version.Version + " && echo\n`dart install fpack@" + version.Version + "` pins (`dart pub global activate fpack " + version.Version + "`)\n"
 	if got := pinDocs(in, a); got != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}

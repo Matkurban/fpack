@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Builds all prebuilt binaries and creates a self-contained archive that can
-# be installed offline with `dart pub global activate --source path`.
+# be installed offline with `dart install "fpack@{path: /path/to/fpack}"`
+# (Dart 3.12+) or `dart pub global activate --source path /path/to/fpack`
+# (Dart 3.8–3.11).
 #
 #   scripts/package_dist.sh [output.tar.gz]
 set -euo pipefail

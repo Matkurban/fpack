@@ -3,37 +3,41 @@ title: "Installation"
 description: "Install fpack, put it on your PATH, and learn how it finds its native core."
 ---
 
-fpack needs only **Dart 3.8+**, which is bundled with Flutter. The targets you build need their usual toolchains (see [what each target needs](#requirements-per-target)); `fpack doctor` checks them for you.
+fpack needs **Dart 3.8+** (bundled with Flutter) — **Dart 3.12+ is recommended** for `dart install`. The targets you build need their usual toolchains (see [what each target needs](#requirements-per-target)); `fpack doctor` checks them for you.
 
 ## 1. Install
 
 ```bash
-dart pub global activate fpack
+dart install fpack
 ```
 
-This installs the `fpack` command from [pub.dev](https://pub.dev/packages/fpack). Other ways to install:
+This installs the `fpack` command from [pub.dev](https://pub.dev/packages/fpack) on Dart 3.12+. Other ways to install:
 
 | Method | Command | Notes |
 | --- | --- | --- |
-| pub.dev | `dart pub global activate fpack` | recommended |
-| git | `dart pub global activate --source git https://github.com/Matkurban/fpack` | the first run downloads the core from the GitHub Release (SHA-256 verified); it builds with a local Go only if the download is unavailable |
-| local path | `dart pub global activate --source path /path/to/fpack` | works offline: the release tarball contains prebuilt binaries for all 6 platforms |
+| pub.dev | `dart install fpack` | recommended (pin a version with `dart install fpack@<version>`) |
+| git | `dart install "fpack@{git: https://github.com/Matkurban/fpack}"` | the first run downloads the core from the GitHub Release (SHA-256 verified); it builds with a local Go only if the download is unavailable |
+| local path | `dart install "fpack@{path: /path/to/fpack}"` | works offline: the release tarball contains prebuilt binaries for all 6 platforms |
 
 ## 2. Put it on your PATH
 
-Dart installs global tools into the pub cache. That folder must be on your `PATH`:
+`dart install` places executables in `$DART_DATA_HOME/install/bin`. Add that folder to the **front** of your `PATH` (so it takes precedence over any older `~/.pub-cache/bin` install):
 
 ::: tabs
 @@ macOS
 ```bash
-echo 'export PATH="$PATH:$HOME/.pub-cache/bin"' >> ~/.zshrc && source ~/.zshrc
+echo 'export PATH="$HOME/Library/Application Support/Dart/install/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
 ```
 @@ Linux
 ```bash
-echo 'export PATH="$PATH:$HOME/.pub-cache/bin"' >> ~/.bashrc && source ~/.bashrc
+echo 'export PATH="$HOME/.local/state/Dart/install/bin:$PATH"' >> ~/.bashrc && source ~/.bashrc
 ```
 @@ Windows
-Add `%LOCALAPPDATA%\Pub\Cache\bin` to your user `PATH` (Settings → System → About → Advanced system settings → Environment Variables), then open a new terminal.
+Add `%LOCALAPPDATA%\Dart\install\bin` to your user `PATH` (Settings → System → About → Advanced system settings → Environment Variables; PowerShell: `$env:LOCALAPPDATA\Dart\install\bin`), then open a new terminal.
+:::
+
+::: note
+**Dart 3.8–3.11 compatibility.** If you are on Dart 3.8–3.11, install with `dart pub global activate fpack` and put `~/.pub-cache/bin` (Windows: `%LOCALAPPDATA%\Pub\Cache\bin`) on your `PATH`. When migrating from `dart pub global` to `dart install`, run `dart pub global deactivate fpack` or keep `Dart/install/bin` ahead of `.pub-cache/bin` in `PATH` to avoid shadowing.
 :::
 
 ## 3. Check
@@ -51,7 +55,7 @@ It prints the installed version number. If the shell says `command not found`, t
 ## Upgrading
 
 ```bash
-dart pub global activate fpack    # installs the latest version
+dart install fpack    # installs the latest version (Dart 3.8–3.11: dart pub global activate fpack)
 fpack --version
 ```
 

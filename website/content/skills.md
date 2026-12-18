@@ -18,7 +18,7 @@ dart run skills@ get --package fpack --skill fpack-cli   # non-interactive (CI/s
 
 The skill is copied into your project's agent folder (for example `.agents/skills/fpack-cli/`); commit it if your team uses the same agent. Re-run the command after upgrading fpack: the skill is versioned with the package.
 
-You still run fpack itself from the global install (`dart pub global activate fpack`).
+You still run fpack itself from the global install (`dart install fpack`, or `dart pub global activate fpack` on Dart 3.8–3.11).
 
 ## What agents do with it
 

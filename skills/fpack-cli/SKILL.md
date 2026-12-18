@@ -15,8 +15,11 @@ files to `dist/<version>+<build>/`. Full docs: https://matkurban.github.io/fpack
 
 ## Guidelines
 
-* Install it globally: `dart pub global activate fpack` (make sure
-  `~/.pub-cache/bin` is on `PATH`). Check with `fpack --version`.
+* Install it globally: `dart install fpack` (Dart 3.12+, recommended; ensure Dart's
+  `install/bin` is on `PATH`: `"$HOME/Library/Application Support/Dart/install/bin"`
+  on macOS, `$HOME/.local/state/Dart/install/bin` on Linux, `%LOCALAPPDATA%\Dart\install\bin`
+  on Windows). On Dart 3.8–3.11, use `dart pub global activate fpack` (`~/.pub-cache/bin`).
+  Check with `fpack --version`.
 * Run fpack from the Flutter project root (or pass `-C <dir>`).
 * Always run `fpack build <targets> --dry-run` first when unsure: it prints the
   plan and every exact command and builds nothing.
@@ -172,7 +175,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
-      - run: dart pub global activate fpack 1.1.19 && echo "$HOME/.pub-cache/bin" >> $GITHUB_PATH
+      - run: dart install fpack@1.2.0 && echo "$HOME/.local/state/Dart/install/bin" >> $GITHUB_PATH
       - run: fpack build apk aab --json > result.json
         env:
           FPACK_ANDROID_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}

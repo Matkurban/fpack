@@ -84,7 +84,8 @@ func Main(args []string, e *Env) int {
 	i18n.Set(i18n.Detect(langFlag, e.Getenv))
 
 	if w := e.Getenv("FPACK_WRAPPER_VERSION"); w != "" && w != version.Version {
-		_, _ = fmt.Fprintln(e.Stderr, i18n.F("fpack: warning: Dart wrapper %s is running core %s. Reinstall with: dart pub global activate fpack", "fpack：警告：Dart 包装器版本 %s 与核心版本 %s 不一致。请重新安装：dart pub global activate fpack", w, version.Version))
+		cmd := version.InstallCmd("", e.Getenv(version.EnvInstallMethod), "")
+		_, _ = fmt.Fprintln(e.Stderr, i18n.F("fpack: warning: Dart wrapper %s is running core %s. Reinstall with: %s", "fpack：警告：Dart 包装器版本 %s 与核心版本 %s 不一致。请重新安装：%s", w, version.Version, cmd))
 	}
 
 	if len(args) == 0 {

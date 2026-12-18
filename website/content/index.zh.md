@@ -12,7 +12,7 @@ description: "一条命令，把 Flutter 项目打包成所有平台的已签名
 `flutter build` 给你的是一个构建目录，**fpack 给你的是可以直接发布的文件**：已签名的 APK 和 AAB、IPA、已公证的 DMG、Windows 安装程序、`.deb` / `.rpm` / AppImage / Snap 包和 Web 压缩包。文件名统一、带校验和，全部收集在一个 `dist/` 目录里。
 
 ```bash
-dart pub global activate fpack
+dart install fpack
 cd my_app
 fpack doctor              # 这台机器能构建什么？缺什么、怎么装？
 fpack build apk aab       # → dist/1.0.0+1/my_app-1.0.0+1-android-universal.apk、… .aab

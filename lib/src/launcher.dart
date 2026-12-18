@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
@@ -19,11 +20,11 @@ Future<int> runFpack(List<String> args) async {
     return 3;
   }
 
-  final root = await packageRoot();
-  final resolver = CoreResolver(packageRoot: root, host: host);
+  final info = await _resolvePackageContext();
+  final resolver = CoreResolver(packageRoot: info.root, host: host);
 
   if (args.isNotEmpty && args.first == '--wrapper-info') {
-    return _wrapperInfo(resolver);
+    return _wrapperInfo(resolver, installMethod: info.installMethod);
   }
 
   final ResolvedCore core;
@@ -33,18 +34,26 @@ Future<int> runFpack(List<String> args) async {
     stderr.writeln(e);
     return 3;
   }
-  return runCore(core.path, args);
+  return runCore(core.path, args, installMethod: info.installMethod);
 }
 
 /// Starts [core] and forwards SIGINT/SIGTERM until it exits.
-Future<int> runCore(String core, List<String> args) async {
+Future<int> runCore(
+  String core,
+  List<String> args, {
+  String? installMethod,
+}) async {
   final Process proc;
   try {
     proc = await Process.start(
       core,
       args,
       mode: ProcessStartMode.inheritStdio,
-      environment: {'FPACK_WRAPPER_VERSION': packageVersion},
+      environment: {
+        'FPACK_WRAPPER_VERSION': packageVersion,
+        if (installMethod != null && installMethod.isNotEmpty)
+          'FPACK_INSTALL_METHOD': installMethod,
+      },
     );
   } on ProcessException catch (e) {
     stderr.writeln(
@@ -77,19 +86,222 @@ Future<int> runCore(String core, List<String> args) async {
   return code < 0 ? 128 - code : code;
 }
 
-/// Directory of this package (works for pub, git and path activation).
-Future<String> packageRoot() async {
-  final libUri = await Isolate.resolvePackageUri(
-    Uri.parse('package:fpack/fpack.dart'),
-  );
-  if (libUri != null && libUri.scheme == 'file') {
-    return File.fromUri(libUri).parent.parent.path;
+/// Directory of this package (works for `dart install`, `dart pub global`,
+/// git and path activation).
+Future<String> packageRoot() async => (await _resolvePackageContext()).root;
+
+Future<({String root, String? installMethod})> _resolvePackageContext() async {
+  Uri? libUri;
+  try {
+    libUri = await Isolate.resolvePackageUri(
+      Uri.parse('package:fpack/fpack.dart'),
+    );
+  } catch (_) {
+    libUri = null;
   }
-  // Fallback: compiled snapshot next to bin/.
-  return File(Platform.script.toFilePath()).parent.parent.path;
+
+  final resolvedViaPackageUri = libUri != null && libUri.scheme == 'file';
+  String? scriptPath;
+  try {
+    if (Platform.script.scheme == 'file') {
+      scriptPath = Platform.script.toFilePath();
+    }
+  } catch (_) {}
+
+  final installMethod = classifyInstallMethod(
+    resolvedViaPackageUri: resolvedViaPackageUri,
+    executablePath: Platform.resolvedExecutable,
+    scriptPath: scriptPath,
+  );
+
+  if (resolvedViaPackageUri) {
+    return (
+      root: File.fromUri(libUri).parent.parent.path,
+      installMethod: installMethod,
+    );
+  }
+
+  // AOT binary (`dart install`) or compiled snapshot without package config.
+  final exePath = Platform.resolvedExecutable.isNotEmpty
+      ? Platform.resolvedExecutable
+      : (scriptPath ?? '');
+  return (
+    root: packageRootFromExecutable(exePath),
+    installMethod: installMethod,
+  );
 }
 
-Future<int> _wrapperInfo(CoreResolver r) async {
+/// Infers how fpack was installed (`dart-install`, `pub-global`, or `null`
+/// when running directly from a source checkout).
+String? classifyInstallMethod({
+  required bool resolvedViaPackageUri,
+  required String executablePath,
+  String? scriptPath,
+}) {
+  String norm(String p) => p.replaceAll('\\', '/').toLowerCase();
+  final exe = norm(executablePath);
+  final script = scriptPath == null ? '' : norm(scriptPath);
+
+  if (exe.contains('/app-bundles/') ||
+      script.contains('/app-bundles/') ||
+      exe.contains('/dart/install/') ||
+      script.contains('/dart/install/')) {
+    return 'dart-install';
+  }
+  if (exe.contains('/global_packages/') ||
+      script.contains('/global_packages/')) {
+    return 'pub-global';
+  }
+  if (!resolvedViaPackageUri) {
+    final base = exe.split('/').last;
+    if (base.isNotEmpty && base != 'dart' && base != 'dart.exe') {
+      return 'dart-install';
+    }
+  }
+  return null;
+}
+
+/// Resolves the package root for an AOT-compiled executable.
+///
+/// For `dart install "fpack@{path: <dir>}"`, the executable lives at
+/// `<data>/install/app-bundles/fpack/<id>/bundle/bin/fpack` and the adjacent
+/// `<id>/pubspec.lock` records the original path source. Resolving that path
+/// lets offline bundles (`prebuilt/`) and local Go fallback (`go/`) keep
+/// working under `dart install`.
+String packageRootFromExecutable(String executablePath) {
+  var resolved = executablePath;
+  try {
+    if (resolved.isNotEmpty && File(resolved).existsSync()) {
+      resolved = File(resolved).resolveSymbolicLinksSync();
+    }
+  } catch (_) {}
+
+  final binDir = File(resolved).parent;
+  final bundleDir = binDir.parent;
+  for (final candidate in [bundleDir.parent, bundleDir]) {
+    final lockFile = File(
+      '${candidate.path}${Platform.pathSeparator}pubspec.lock',
+    );
+    if (lockFile.existsSync()) {
+      try {
+        final sourcePath = pathSourceFromLock(
+          lockFile.readAsStringSync(),
+          lockFile.parent.path,
+        );
+        if (sourcePath != null && Directory(sourcePath).existsSync()) {
+          return sourcePath;
+        }
+      } catch (_) {}
+    }
+  }
+  return bundleDir.path;
+}
+
+/// Extracts the `path` source directory for `fpack` from a `pubspec.lock`
+/// file (supports both JSON emitted by `dart install` and YAML).
+String? pathSourceFromLock(String content, String baseDir) {
+  // 1. JSON format (Dart 3.12+ `dart install` app-bundle pubspec.lock).
+  try {
+    final decoded = jsonDecode(content);
+    if (decoded is Map) {
+      final packages = decoded['packages'];
+      if (packages is Map) {
+        final pkg = packages['fpack'];
+        if (pkg is Map && pkg['source'] == 'path') {
+          final desc = pkg['description'];
+          if (desc is Map && desc['path'] is String) {
+            return _normalizeLockPath(
+              desc['path'] as String,
+              baseDir,
+              isRelative: desc['relative'] == true,
+            );
+          }
+        }
+      }
+      return null;
+    }
+  } catch (_) {
+    // Fall through to YAML parsing.
+  }
+
+  // 2. Minimal YAML fallback (zero external dependencies).
+  var inPackages = false;
+  var inFpack = false;
+  var inDescription = false;
+  String? source;
+  String? rawPath;
+  var isRelative = false;
+
+  for (final rawLine in const LineSplitter().convert(content)) {
+    final trimmed = rawLine.trim();
+    if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
+    final indent = rawLine.length - rawLine.trimLeft().length;
+
+    if (indent == 0) {
+      inPackages = trimmed == 'packages:';
+      inFpack = false;
+      inDescription = false;
+      continue;
+    }
+    if (!inPackages) continue;
+
+    if (indent == 2) {
+      inFpack = trimmed == 'fpack:';
+      inDescription = false;
+      continue;
+    }
+    if (!inFpack) continue;
+
+    if (indent == 4) {
+      inDescription = trimmed == 'description:';
+      if (trimmed.startsWith('source:')) {
+        source = _unquoteYaml(trimmed.substring('source:'.length).trim());
+      }
+      continue;
+    }
+    if (inDescription && indent >= 6) {
+      if (trimmed.startsWith('path:')) {
+        rawPath = _unquoteYaml(trimmed.substring('path:'.length).trim());
+      } else if (trimmed.startsWith('relative:')) {
+        isRelative = trimmed.substring('relative:'.length).trim() == 'true';
+      }
+    }
+  }
+
+  if (source == 'path' && rawPath != null && rawPath.isNotEmpty) {
+    return _normalizeLockPath(rawPath, baseDir, isRelative: isRelative);
+  }
+  return null;
+}
+
+String _unquoteYaml(String value) {
+  if (value.length >= 2 &&
+      ((value.startsWith('"') && value.endsWith('"')) ||
+          (value.startsWith("'") && value.endsWith("'")))) {
+    return value.substring(1, value.length - 1);
+  }
+  return value;
+}
+
+String _normalizeLockPath(
+  String raw,
+  String baseDir, {
+  required bool isRelative,
+}) {
+  var p = isRelative ? '$baseDir${Platform.pathSeparator}$raw' : raw;
+  try {
+    final dir = Directory(p);
+    if (dir.existsSync()) {
+      return dir.resolveSymbolicLinksSync();
+    }
+  } catch (_) {}
+  while (p.endsWith('/.') || p.endsWith(r'\.')) {
+    p = p.substring(0, p.length - 2);
+  }
+  return p;
+}
+
+Future<int> _wrapperInfo(CoreResolver r, {String? installMethod}) async {
   final go = r.env['FPACK_GO'] == 'none' ? null : r.findGo();
   final b = StringBuffer()
     ..writeln('fpack wrapper $packageVersion')
@@ -112,6 +324,9 @@ Future<int> _wrapperInfo(CoreResolver r) async {
     ..writeln(
       '  order:     FPACK_CORE → cache → bundled → download → local go build',
     );
+  if (installMethod != null) {
+    b.writeln('  install:   $installMethod');
+  }
   try {
     final core = await r.resolve();
     b.writeln('  using:     $core');

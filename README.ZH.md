@@ -10,13 +10,19 @@
 
 ## 安装
 
-需要 Dart 3.8+（随 Flutter 一起提供）。
+需要 Dart 3.8+（随 Flutter 一起提供）。**Dart 3.12+（推荐）**：
 
 ```bash
-dart pub global activate fpack
+dart install fpack
 ```
 
-确保 `~/.pub-cache/bin`（Windows：`%LOCALAPPDATA%\Pub\Cache\bin`）在 `PATH` 中，然后检查：
+确保 Dart 的安装 bin 目录在 `PATH` 中（若此前使用过旧版安装方式，建议放在 `~/.pub-cache/bin` 前方）：
+
+- macOS：`"$HOME/Library/Application Support/Dart/install/bin"`
+- Linux：`"$HOME/.local/state/Dart/install/bin"`
+- Windows：`%LOCALAPPDATA%\Dart\install\bin`
+
+**Dart 3.8–3.11** 仍可使用 `dart pub global activate fpack`（对应 `~/.pub-cache/bin` 或 `%LOCALAPPDATA%\Pub\Cache\bin`）。安装后检查：
 
 ```bash
 fpack --version

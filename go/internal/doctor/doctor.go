@@ -126,8 +126,16 @@ func Run(in Input) *Report {
 			r.General = append(r.General, Line{Info, i18n.S("no fpack.yaml – zero-config defaults are used", "没有 fpack.yaml —— 使用默认配置"), "fpack init"})
 		}
 	}
+	installMethod := ""
+	if in.Getenv != nil {
+		installMethod = in.Getenv(version.EnvInstallMethod)
+	}
+	dartVer := ""
+	if in.SDK != nil {
+		dartVer = in.SDK.DartVersion
+	}
 	if in.WrapperOK != "" {
-		r.General = append(r.General, Line{Warn, in.WrapperOK, "dart pub global activate fpack"})
+		r.General = append(r.General, Line{Warn, in.WrapperOK, version.InstallCmd("", installMethod, dartVer)})
 	}
 
 	// ---- platform groups
@@ -210,7 +218,7 @@ func Run(in Input) *Report {
 		}
 		r.Groups = append(r.Groups, g)
 	}
-	if line := updateLine(version.Version, in.Getenv, in.Verbose, in.UpdateGet); line != nil {
+	if line := updateLine(version.Version, in.Getenv, dartVer, in.Verbose, in.UpdateGet); line != nil {
 		r.General = append(r.General, *line)
 	}
 	count := func(lines []Line) {

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+- Full support for Dart 3.12+ `dart install` (AOT app bundles) alongside backwards compatibility with `dart pub global activate` on Dart 3.8–3.11:
+  - `packageRoot()` resolves the original local path source from `pubspec.lock` adjacent to `dart install`'s `bundle/`, so offline bundled binaries (`prebuilt/`) and local Go fallback builds (`go/`) work under `dart install "fpack@{path: ...}"` as well as `dart install fpack` and `dart install "fpack@{git: ...}"`.
+  - The Dart launcher passes `FPACK_INSTALL_METHOD` (`dart-install` or `pub-global`) to `fpack-core`; `fpack doctor` and wrapper mismatch warnings recommend `dart install fpack[@<version>]` on Dart 3.12+ / `dart install` installs and `dart pub global activate fpack` on legacy `pub global` or Dart 3.8–3.11 installs.
+
+### Changed
+- Migrated CI workflows (`e2e.yml`, `snap-modes.yml`, `docs.yml`), documentation, and the `fpack-cli` skill to recommend `dart install fpack` and `Dart/install/bin` (with Dart 3.8–3.11 compatibility notes).
+- Isolated `website/tool/l10n.sh` into a dedicated `website/tool/l10n/` tool package to eliminate deprecated `dart pub global run` warnings while keeping `analyzer` isolated from `jaspr_builder`.
+
 ## 1.1.19
 
 ### Changed

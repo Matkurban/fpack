@@ -20,7 +20,7 @@ fully commented [`fpack.yaml`](fpack.yaml) that shows the common setups:
 ## Run fpack on it
 
 ```bash
-dart pub global activate fpack       # once; make sure ~/.pub-cache/bin is on PATH
+dart install fpack                   # once (Dart 3.12+; Dart 3.8–3.11: dart pub global activate fpack)
 
 cd example                           # this folder
 flutter pub get

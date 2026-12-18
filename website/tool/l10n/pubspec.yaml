@@ -1,0 +1,9 @@
+name: fpack_docs_l10n_tool
+description: Isolated package for running intl_translation without conflicting with jaspr_builder's analyzer version.
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  intl_translation: 0.22.0

@@ -12,7 +12,7 @@ description: "One command turns a Flutter project into signed release files for 
 `flutter build` gives you a build folder. **fpack gives you the files you ship**: a signed APK and AAB, an IPA, a notarized DMG, a Windows installer, `.deb` / `.rpm` / AppImage / Snap packages and a web zip, each named consistently, checksummed and collected in one `dist/` folder.
 
 ```bash
-dart pub global activate fpack
+dart install fpack
 cd my_app
 fpack doctor              # what can this machine build? what is missing, and how do I install it?
 fpack build apk aab       # → dist/1.0.0+1/my_app-1.0.0+1-android-universal.apk, … .aab

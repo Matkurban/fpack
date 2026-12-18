@@ -117,7 +117,7 @@ var featureCoverage = []struct {
 }{
 	{"getting-started", []string{"fpack doctor", "fpack list", "--dry-run", "fpack init", "dist/"}},
 	{"concepts", []string{"fpack.yaml", "dist/", "build/fpack"}},
-	{"installation", []string{"dart pub global activate fpack", "--wrapper-info", "FPACK_DOWNLOAD_URL", "FPACK_NO_DOWNLOAD", "FPACK_REBUILD", "FPACK_HOME", "FPACK_CORE", "FPACK_GO"}},
+	{"installation", []string{"dart install fpack", "--wrapper-info", "FPACK_DOWNLOAD_URL", "FPACK_NO_DOWNLOAD", "FPACK_REBUILD", "FPACK_HOME", "FPACK_CORE", "FPACK_GO"}},
 	{"platforms/android", []string{"fpack build apk", "aab", "--split-per-abi", "--abis", "android.signing", "FPACK_ANDROID_KEYSTORE_BASE64", "keytool", "apksigner"}},
 	{"platforms/ios", []string{"fpack build ipa", "ios.team_id", "--export-method", "--export-options-plist", "--no-codesign", "provisioning_profiles"}},
 	{"platforms/macos", []string{"fpack build macos", "dmg", "pkg", "macos.sign", "--notarize", "--no-notarize", "--notarize-no-wait", "fpack notarize status", "fpack notarize finish", "--smoke-test", "--dmg-tool", "installer_identity", "NOTARIZATION.md", "--no-sign"}},
@@ -133,7 +133,7 @@ var featureCoverage = []struct {
 	{"guides/many-targets", []string{"--all", "--dry-run", "--json", "-C", "--config", "fpack clean", "--lang", "--no-color", "130"}},
 	{"exit-codes", []string{"--json", "targets[].status", "notarization", "hookError", "conflicts"}},
 	{"schema", []string{"fpack schema", "yaml-language-server"}},
-	{"ci", []string{"activate fpack", "FPACK_ANDROID_KEYSTORE_BASE64", "--json", "--notarize-no-wait"}},
+	{"ci", []string{"dart install fpack@", "FPACK_ANDROID_KEYSTORE_BASE64", "--json", "--notarize-no-wait"}},
 	{"troubleshooting", []string{"fpack doctor", "--verbose", "build/fpack/logs"}},
 }
 

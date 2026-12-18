@@ -10,13 +10,19 @@ Guides for every platform (signing, notarization, installers), every command and
 
 ## Install
 
-Requires Dart 3.8+ (bundled with Flutter).
+Requires Dart 3.8+ (bundled with Flutter). **Dart 3.12+ (recommended)**:
 
 ```bash
-dart pub global activate fpack
+dart install fpack
 ```
 
-Make sure `~/.pub-cache/bin` (Windows: `%LOCALAPPDATA%\Pub\Cache\bin`) is on your `PATH`, then check:
+Make sure Dart's install bin directory is on your `PATH` (placed before `~/.pub-cache/bin` if you used the legacy command before):
+
+- macOS: `"$HOME/Library/Application Support/Dart/install/bin"`
+- Linux: `"$HOME/.local/state/Dart/install/bin"`
+- Windows: `%LOCALAPPDATA%\Dart\install\bin`
+
+On **Dart 3.8–3.11**, use `dart pub global activate fpack` (with `~/.pub-cache/bin` or `%LOCALAPPDATA%\Pub\Cache\bin` on `PATH`). Then check:
 
 ```bash
 fpack --version
