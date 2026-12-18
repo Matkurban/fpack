@@ -22,3 +22,4 @@ go/vendor/
 .idea/
 .vscode/
 *.iml
+example/android/build/reports/problems/
